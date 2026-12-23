@@ -1,199 +1,73 @@
-
-import time
 import turtle
-import random
-renkler = ["orange", "red", "yellow", "green", "brown", "purple"]
-a = random.choice(renkler)
-b = random.choice(renkler)
-c = random.choice(renkler)
-puan = 0
-enyuksek=0
-delay = 0.05
-oyunAlani = turtle.Screen()
-yilan = turtle.Turtle()
-yiyecek = turtle.Turtle()
-yilanvucut = turtle.Turtle()
-notifier = turtle.Turtle()
-yilanVucutParcalari = []
 
-# oyun ekranı setupı
-
-oyunAlani.title("CRAZY PYTHON")
-oyunAlani.bgcolor("black")
-oyunAlani.setup(width=600, height=600)
-# ekranın her seferinde güncellenmesini kapat.
-oyunAlani.tracer(0)
-
-#yilan
-yilan.speed(0)
-yilan.shape("circle")
-yilan.color(a)
-# yilan ekranda hareket edecek.
-yilan.penup()
-yilan.goto(0,0)
-yilan.direction = "stop"
-
-# yiyecek
-yiyecek.speed(0)
-yiyecek.shape("square")
-yiyecek.color(b)
-yiyecek.penup()
-#yiyeceği absolüt bir pozisyona yerleştir.
-yiyecek.goto(0,100)
-
-yilanvucut.speed(0)
-yilanvucut.shape("square")
-yilanvucut.color("gray")
-yilanvucut.penup()
-yilanvucut.hideturtle()
-yilanvucut.goto(0, 260)
-yilanvucut.write("Puan: 0  En Yüksek Puan: 0", align="center", font=("Arial", 22, "normal"))
+from snake_game import DIRECTIONS, Game
 
 
-# yönlere hareket kuralları
-# gittiği yönün aksine tek seferde dönmemeli
-def yukari():
-    if yilan.direction != "asagi":
-        yilan.direction = "yukari"
+def main():
+    game = Game()
+    screen = turtle.Screen()
+    screen.title("Crazy Python")
+    screen.setup(600, 600)
+    screen.bgcolor("black")
+    screen.tracer(0)
 
-def asagi():
-    if yilan.direction != "yukari":
-        yilan.direction = "asagi"
+    def sprite(shape, color):
+        item = turtle.Turtle(shape)
+        item.penup()
+        item.color(color)
+        return item
 
-def sola():
-    if yilan.direction != "sag":
-        yilan.direction = "sol"
+    snake = [sprite("circle", "orange")]
+    food = sprite("square", "red")
+    score = sprite("square", "white")
+    score.hideturtle()
+    score.goto(0, 260)
+    message = sprite("square", "white")
+    message.hideturtle()
 
-def saga():
-    if yilan.direction != "sol":
-        yilan.direction = "sag"
+    def render(event):
+        while len(snake) < len(game.body):
+            snake.append(sprite("square", "purple"))
+        for index, segment in enumerate(snake):
+            if index < len(game.body):
+                segment.goto(game.body[index])
+                segment.showturtle()
+            else:
+                segment.hideturtle()
 
-def hareket():
-    if yilan.direction == "yukari":
-        y = yilan.ycor()
-        yilan.sety(y + 20)
+        if game.food is not None:
+            food.goto(game.food)
+            food.showturtle()
+        else:
+            food.hideturtle()
+        score.clear()
+        score.write(
+            f"Puan: {game.score}   En yüksek: {game.high_score}",
+            align="center",
+            font=("Arial", 16, "normal"),
+        )
+        if event != "idle":
+            message.clear()
+        if event == "collision":
+            message.write("Yeniden başlamak için bir yön tuşuna basın.", align="center")
+        elif event == "win":
+            message.write("Kazandınız!", align="center")
+        screen.update()
 
-    if yilan.direction == "asagi":
-        y = yilan.ycor()
-        yilan.sety(y - 20)
+    def tick():
+        event = game.tick()
+        render(event)
+        if event != "win":
+            screen.ontimer(tick, max(15, 50 - game.score // 10))
 
-    if yilan.direction == "sol":
-        x = yilan.xcor()
-        yilan.setx(x - 20)
-
-    if yilan.direction == "sag":
-        x = yilan.xcor()
-        yilan.setx(x + 20)
-
-def oyunuKapat():
-	oyunAlani.bye()
-#Klavye atamaları, yön tuşlarıyla oynanıyor. ESC ile çıkış yapılıyor.
-
-oyunAlani.listen()
-oyunAlani.onkeypress(yukari, "Up")
-oyunAlani.onkeypress(asagi, "Down")
-oyunAlani.onkeypress(sola, "Left")
-oyunAlani.onkeypress(saga, "Right")
-oyunAlani.onkeypress(oyunuKapat, "Escape")
-count = 0
-
-while True:
-    oyunAlani.update()
-    count += 1
-
-    # Köşelerle çakışmayı kontrol et
-    if yilan.xcor()>290 or yilan.xcor()<-290 or yilan.ycor()>290 or yilan.ycor()<-290:
-
-        time.sleep(2)
-        turtle.write("OYUN YENIDEN BAŞLIYOR!", align="center", font=("Arial", 26, "normal"))
-        yilan.goto(0,0)
-        yiyecek.goto(100,100)
-        yilan.direction = "stop"
-        # yılanı merkeze al
-        for parca in yilanVucutParcalari:
-            parca.goto(1000, 1000)
-
-        # vücudu sil
-        yilanVucutParcalari.clear()
-
-        # skoru sıfırla
-        puan = 0
-
-        # delayı resetle
-        delay = 0.05
-
-        yilanvucut.clear()
-        yilanvucut.write("Skor: {}  En Yüksek Skor: {}".format(puan, enyuksek), align="center", font=("Courier", 24, "normal"))
+    for key in DIRECTIONS:
+        screen.onkeypress(lambda key=key: game.steer(key), key)
+    screen.onkeypress(screen.bye, "Escape")
+    screen.listen()
+    render("idle")
+    screen.ontimer(tick, 50)
+    screen.mainloop()
 
 
-        # yiyecekle çakışmayı kontrol et
-    if yilan.distance(yiyecek) < 20:
-        # Move the food to a random spot
-        x = random.randint(-290, 290)
-        y = random.randint(-290, 290)
-        yiyecek.goto(x,y)
-
-        # yeni bir parça ekle
-        yeniParca = turtle.Turtle()
-        yeniParca.speed(0)
-        yeniParca.shape("square")
-        yeniParca.color(c)
-        yeniParca.penup()
-        yilanVucutParcalari.append(yeniParca)
-
-        # yeni parça eklendikçe oyun hızlansın
-        delay -= 0.001
-
-        # puanı arttır
-        puan += 10
-
-        if puan > enyuksek:
-            enyuksek = puan
-
-        yilanvucut.clear()
-        yilanvucut.write("Skor: {}  En Yüksek Skor: {}".format(puan, enyuksek), align="center", font=("Courier", 24, "normal"))
-
-        #son parçayı başa al
-    for index in range(len(yilanVucutParcalari)-1, 0, -1):
-        x = yilanVucutParcalari[index-1].xcor()
-        y = yilanVucutParcalari[index-1].ycor()
-        yilanVucutParcalari[index].goto(x, y)
-
-    # başlangıç parçasını kafa neredeyse oraya al
-    if len(yilanVucutParcalari) > 0:
-        x = yilan.xcor()
-        y = yilan.ycor()
-        yilanVucutParcalari[0].goto(x,y)
-
-    hareket()
-
-
-    # kafa ile vücut çakışması kontrolü
-    for parca in yilanVucutParcalari:
-        if parca.distance(yilan) < 20:
-            turtle.write("OYUN YENIDEN BAŞLIYOR!", align="center", font=("Arial", 26, "normal"))
-            time.sleep(1)
-            yilan.goto(0,0)
-            yilan.direction = "stop"
-
-
-            for parca in yilanVucutParcalari:
-                parca.goto(1000, 1000)
-
-
-            yilanVucutParcalari.clear()
-
-
-            puan = 0
-
-
-            delay = 0.1
-
-            # skor ekranını güncelle
-            yilanvucut.clear()
-            yilanvucut.write("Score: {}  High Score: {}".format(puan, enyuksek), align="center-top", font=("Courier", 24, "normal"))
-
-    #ekranı bir süre uyut
-    time.sleep(delay)
-
-oyunAlani.mainloop()
+if __name__ == "__main__":
+    main()
