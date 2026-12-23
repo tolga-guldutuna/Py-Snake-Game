@@ -46,7 +46,8 @@ def main():
             align="center",
             font=("Arial", 16, "normal"),
         )
-        message.clear()
+        if event != "idle":
+            message.clear()
         if event == "collision":
             message.write("Yeniden başlamak için bir yön tuşuna basın.", align="center")
         elif event == "win":
